@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>നന്മ ഫാം — Incubator & Chicks Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+Chettan+2:wght@700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f3f5fa;
+      --surface: #ffffff;
+      --surface-2: #eef2f7;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #6d28d9;
+      --green: #16a34a;
+      --red: #dc2626;
+      --amber: #d97706;
+    }
+
+    * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 16px 64px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap { max-width: 1080px; margin: 0 auto; }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px 22px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+      margin-bottom: 20px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-family: 'Baloo Chettan 2', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 800;
+      line-height: 1.05;
+      color: var(--accent);
+    }
+    .brand p { margin: 2px 0 0; font-size: 0.84rem; color: var(--muted); font-weight: 500; }
+
+    .nav {
+      display: flex;
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .nav button {
+      border: none;
+      background: transparent;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .nav button.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+
+    .section { display: none; }
+    .section.active {
+      display: block;
+      animation: fadeUp 0.24s ease-out both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translate3d(0, 8px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    /* Incubator Cards Grid */
+    .inc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 820px) {
+      .inc-grid { grid-template-columns: 1fr; }
+    }
+
+    .inc-card {
+      border-radius: 20px;
+      overflow: hidden;
+      cursor: pointer;
+      border: 3px solid transparent;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+      transform: translate3d(0, 0, 0) scale(1);
+      transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.22s ease;
+      will-change: transform, opacity;
+    }
+
+    .inc-grid.has-selection .inc-card:not(.selected) {
+      opacity: 0.42;
+      transform: translate3d(0, 0, 0) scale(0.97);
+    }
+
+    .inc-card.selected {
+      transform: translate3d(0, -6px, 0) scale(1.02);
+      border-color: var(--accent);
+      box-shadow: 0 18px 36px rgba(109, 40, 217, 0.22);
+    }
+
+    .inc-card.is-off { filter: saturate(0.55); }
+
+    .inc-top {
+      padding: 16px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #fff;
+    }
+    .inc-bottom {
+      padding: 16px 18px;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #fff;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+    .badge-on {
+      background: rgba(0, 0, 0, 0.38);
+      color: #fde047;
+      border: 1px solid rgba(253, 224, 71, 0.75);
+    }
+    .badge-off {
+      background: rgba(0, 0, 0, 0.28);
+      color: #e2e8f0;
+    }
+
+    /* Animated Rotating Siren Beacon */
+    .siren-beacon {
+      position: relative;
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .siren-beacon::before {
+      content: "";
+      position: absolute;
+      inset: -5px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(239, 68, 68, 0.78) 0%, rgba(239, 68, 68, 0) 72%);
+      animation: sirenHalo 1.1s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .siren-svg {
+      position: relative;
+      width: 18px;
+      height: 18px;
+      z-index: 1;
+    }
+
+    .siren-beam {
+      transform-origin: 12px 12px;
+      animation: sirenSweep 1.15s linear infinite;
+    }
+
+    .siren-dome {
+      animation: sirenFlash 0.9s ease-in-out infinite alternate;
+    }
+
+    @keyframes sirenSweep {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes sirenFlash {
+      0% { filter: drop-shadow(0 0 2px #ef4444); fill: #ff4d4d; }
+      100% { filter: drop-shadow(0 0 8px #fde047); fill: #fde047; }
+    }
+
+    @keyframes sirenHalo {
+      0%, 100% { transform: scale(0.85); opacity: 0.45; }
+      50% { transform: scale(1.45); opacity: 0.95; }
+    }
+
+    /* Card / Panel */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+      margin-bottom: 18px;
+    }
+
+    .panel-anim { animation: fadeUp 0.22s ease-out both; }
+
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+
+    label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); background: #fff; }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stepper button {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: none;
+      color: #fff;
+      font-size: 1.25rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-minus { background: var(--red); }
+    .btn-plus { background: var(--green); }
+    .stepper input {
+      width: 78px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      padding: 7px 6px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 11px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-purple { background: var(--accent); color: #fff; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-gray { background: var(--surface-2); color: var(--text); }
+
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+    }
+    .stat-box .k { font-size: 0.75rem; color: var(--muted); font-weight: 700; }
+    .stat-box .v { font-size: 1.02rem; font-weight: 800; margin-top: 3px; }
+    .stat-box .s { font-size: 0.75rem; color: var(--amber); font-weight: 600; margin-top: 2px; }
+
+    .source-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .source-item {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 12px;
+    }
+    .source-item input[type="text"] { flex: 1 1 180px; }
+    .source-item input[type="number"] { width: 92px; }
+
+    /* Summary Swatches */
+    .summary-row {
+      display: grid;
+      grid-template-columns: 76px 1fr auto;
+      gap: 14px;
+      align-items: center;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #f8fafc;
+      margin-bottom: 10px;
+    }
+    .color-box {
+      width: 76px;
+      height: 54px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(0,0,0,0.12);
+      display: flex;
+      flex-direction: column;
+    }
+    .color-box .t { height: 40%; }
+    .color-box .b { height: 60%; }
+
+    /* Chicks Cards */
+    .chick-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .chick-card {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .chick-count { font-size: 1.8rem; font-weight: 800; color: var(--accent); }
+    .age-pill {
+      display: inline-block;
+      background: #ede9fe;
+      color: var(--accent);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    /* Modal */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      width: 100%;
+      max-width: 420px;
+      animation: fadeUp 0.2s ease-out both;
+    }
+
+    .log-box { max-height: 140px; overflow-y: auto; font-size: 0.84rem; color: var(--muted); }
+    .log-line { padding: 5px 0; border-bottom: 1px solid var(--surface-2); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <h1>നന്മ ഫാം</h1>
+        <p id="todayText"></p>
+      </div>
+      <div class="nav">
+        <button id="navInc" class="active" onclick="setTab('inc')">🥚 Incubators</button>
+        <button id="navChicks" onclick="setTab('chicks')">🐣 Chicks</button>
+      </div>
+    </div>
+
+    <!-- SECTION 1: INCUBATORS -->
+    <section id="secInc" class="section active">
+      <div id="incGrid" class="inc-grid"></div>
+      <div id="incPanel"></div>
+
+      <!-- Incubator Summary -->
+      <div class="card">
+        <div class="row-between" style="margin-bottom:12px;">
+          <h2 style="margin:0;font-size:1.15rem;">Incubator Summary</h2>
+          <span class="age-pill" id="incSummaryCount">0 Records</span>
+        </div>
+        <div id="incSummaryList"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: CHICKS -->
+    <section id="secChicks" class="section">
+      <div class="card">
+        <div class="row-between" style="margin-bottom:14px;">
+          <div>
+            <h2 style="margin:0;font-size:1.25rem;">Chicks Summary</h2>
+            <p style="margin:4px 0 0;color:var(--muted);font-size:0.86rem;">Age is calculated automatically from hatch date. Split batches anytime or adjust for sales/mortality.</p>
+          </div>
+          <div class="badge badge-on" style="background:#ede9fe;color:var(--accent);border-color:#c4b5fd;" id="totalChicksBadge">Total: 0 Chicks</div>
+        </div>
+        <div id="chickGrid" class="chick-grid"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 10px;font-size:1.05rem;">Chicks Activity Log</h3>
+        <div id="chickLogs" class="log-box"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Hatch Modal -->
+  <div id="hatchModal" class="modal-bg">
+    <div class="modal">
+      <h3 style="margin:0 0 6px;">Record Hatched Chicks</h3>
+      <p style="margin:0 0 14px;color:var(--muted);font-size:0.85rem;">Leave name empty to save as <strong>Default Chicks</strong>, or type a name to send straight to that group.</p>
+      <label>Hatched Count (+ / − or Type)</label>
+      <div class="stepper" style="margin-bottom:12px;">
+        <button type="button" class="btn-minus" onclick="stepModalHatch(-1)">−</button>
+        <input type="number" id="modalHatchCount" value="0" min="0" />
+        <button type="button" class="btn-plus" onclick="stepModalHatch(1)">+</button>
+      </div>
+      <label>Chick Name / Type (Optional)</label>
+      <input type="text" id="modalChickName" placeholder="Empty = Default Chicks" style="margin-bottom:12px;" />
+      <label>Hatch Date</label>
+      <input type="date" id="modalHatchDate" style="margin-bottom:16px;" />
+      <div class="row-between" style="justify-content:flex-end;">
+        <button class="btn btn-gray" onclick="closeHatchModal()">Cancel</button>
+        <button class="btn btn-purple" onclick="confirmHatch()">Save to Chicks</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Split / Re-label Modal -->
+  <div id="splitModal" class="modal-bg">
+    <div class="modal">
+      <h3 style="margin:0 0 6px;">Split / Re-label Chicks</h3>
+      <p id="splitInfo" style="margin:0 0 14px;color:var(--muted);font-size:0.85rem;"></p>
+      <label>How many chicks to move?</label>
+      <input type="number" id="splitQty" min="1" value="1" style="margin-bottom:12px;" />
+      <label>New Name / Label</label>
+      <input type="text" id="splitNewName" placeholder="e.g. Sonalika, Fayoumi, Default Chicks" style="margin-bottom:16px;" />
+      <div class="row-between" style="justify-content:flex-end;">
+        <button class="btn btn-gray" onclick="closeSplitModal()">Cancel</button>
+        <button class="btn btn-purple" onclick="confirmSplit()">Move Chicks</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INCUBATORS = [
+      { id: 'inc1', name: 'Incubator 1', desc: 'Black Top / Dark Red', top: '#1f2937', bottom: '#8b1e24' },
+      { id: 'inc2', name: 'Incubator 2', desc: 'Full Red', top: '#dc2626', bottom: '#dc2626' },
+      { id: 'inc3', name: 'Incubator 3', desc: 'Dark Ink Blue', top: '#1e3a8a', bottom: '#1e3a8a' }
+    ];
+
+    const API_URL = 'https://script.google.com/macros/s/AKfycbw3E-wKVv8j_UKgWoZsCAD-uCZJ_Cr8HAKuxmfvf2L_tlYMbto5T2SPrNdEz9EWTYL8uA/exec';
+    const STORAGE_KEY = 'nanma_farm_v5';
+    let selectedInc = null;
+    let draftSources = [{ name: '', count: 12 }];
+    let splitTargetId = null;
+    let isSyncing = false;
+    let pendingSync = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        batches: { inc1: null, inc2: null, inc3: null },
+        incSummary: [],
+        chicks: [],
+        chickLogs: []
+      };
+    }
+
+    let state = loadState();
+
+    async function syncToCloud() {
+      if (!API_URL || API_URL.includes('PASTE_YOUR')) return;
+      if (isSyncing) {
+        pendingSync = true;
+        return;
+      }
+      isSyncing = true;
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(state)
+        });
+      } catch (err) {
+        console.warn('Cloud save failed (kept locally):', err);
+      } finally {
+        isSyncing = false;
+        if (pendingSync) {
+          pendingSync = false;
+          syncToCloud();
+        }
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      syncToCloud();
+    }
+
+    async function pullCloudState() {
+      if (!API_URL || API_URL.includes('PASTE_YOUR')) return;
+      try {
+        const res = await fetch(API_URL, { cache: 'no-store' });
+        if (!res.ok) return;
+        const cloud = await res.json();
+        if (cloud && cloud.batches && !cloud.error) {
+          const hasCloudData =
+            Boolean(cloud.batches.inc1 || cloud.batches.inc2 || cloud.batches.inc3) ||
+            (cloud.incSummary && cloud.incSummary.length > 0) ||
+            (cloud.chicks && cloud.chicks.length > 0);
+
+          const localHasData =
+            Boolean(state.batches.inc1 || state.batches.inc2 || state.batches.inc3) ||
+            (state.incSummary && state.incSummary.length > 0) ||
+            (state.chicks && state.chicks.length > 0);
+
+          if (hasCloudData) {
+            state = cloud;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            renderAll();
+          } else if (localHasData) {
+            syncToCloud();
+          }
+        }
+      } catch (err) {
+        console.warn('Cloud pull failed (using local cache):', err);
+      }
+    }
+
+    function todayISO() { return new Date().toISOString().split('T')[0]; }
+    function fmtDate(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso + 'T00:00:00');
+      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+    function daysSince(iso) {
+      const a = new Date(iso + 'T00:00:00');
+      const b = new Date(todayISO() + 'T00:00:00');
+      return Math.max(0, Math.floor((b - a) / 86400000));
+    }
+    function addDays(iso, n) {
+      const d = new Date(iso + 'T00:00:00');
+      d.setDate(d.getDate() + Number(n));
+      return d.toISOString().split('T')[0];
+    }
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function sirenIconHTML() {
+      return `
+        <span class="siren-beacon" aria-hidden="true">
+          <svg class="siren-svg" viewBox="0 0 24 24" fill="none">
+            <g class="siren-beam">
+              <path d="M12 2L14.6 8.5L12 7.5L9.4 8.5L12 2Z" fill="rgba(254,240,138,0.92)" />
+              <path d="M21 12L15.5 14.2L16.2 12L15.5 9.8L21 12Z" fill="rgba(239,68,68,0.85)" />
+            </g>
+            <path class="siren-dome" d="M7.5 15.5C7.5 12.46 9.51 10 12 10C14.49 10 16.5 12.46 16.5 15.5V17H7.5V15.5Z" />
+            <rect x="6" y="17" width="12" height="2.6" rx="1.3" fill="#f8fafc" />
+          </svg>
+        </span>
+      `;
+    }
+
+    function setTab(tab) {
+      document.getElementById('navInc').classList.toggle('active', tab === 'inc');
+      document.getElementById('navChicks').classList.toggle('active', tab === 'chicks');
+      document.getElementById('secInc').classList.toggle('active', tab === 'inc');
+      document.getElementById('secChicks').classList.toggle('active', tab === 'chicks');
+      if (tab === 'chicks') renderChicks();
+    }
+
+    function renderIncGrid() {
+      const grid = document.getElementById('incGrid');
+      grid.className = selectedInc ? 'inc-grid has-selection' : 'inc-grid';
+      grid.innerHTML = INCUBATORS.map(inc => {
+        const b = state.batches[inc.id];
+        const isSel = selectedInc === inc.id;
+        const isOn = Boolean(b);
+        const dayNum = isOn ? daysSince(b.startDate) + 1 : 0;
+        const currentEggs = isOn ? currentEggCount(b) : 0;
+        return `
+          <div class="inc-card ${isSel ? 'selected' : ''} ${isOn ? '' : 'is-off'}" onclick="toggleInc('${inc.id}')">
+            <div class="inc-top" style="background:${inc.top};">
+              <strong>${inc.name}</strong>
+              <span class="badge ${isOn ? 'badge-on' : 'badge-off'}">
+                ${isOn ? `${sirenIconHTML()} ON` : 'OFF'}
+              </span>
+            </div>
+            <div class="inc-bottom" style="background:${inc.bottom};">
+              <div style="font-size:0.78rem;opacity:0.9;">${inc.desc}</div>
+              ${isOn
+                ? `<div style="margin-top:8px;">
+                     <div style="font-size:0.84rem;opacity:0.95;">${b.scheduleType === 'chicken' ? 'Chicken' : 'Custom'} • Day ${dayNum}</div>
+                     <div style="font-size:1.55rem;font-weight:800;">${currentEggs} Eggs</div>
+                   </div>`
+                : `<div style="margin-top:8px;font-size:0.92rem;opacity:0.85;">Idle / OFF — Tap to start</div>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function currentEggCount(b) {
+      return Math.max(0, b.initialEggs - b.preScanLoss - b.scanLoss - b.postScanLoss + b.addedEggs);
+    }
+
+    function toggleInc(id) {
+      selectedInc = selectedInc === id ? null : id;
+      if (selectedInc && !state.batches[selectedInc]) {
+        draftSources = [{ name: '', count: 12 }];
+      }
+      renderIncGrid();
+      renderIncPanel();
+    }
+
+    function renderIncPanel() {
+      const panel = document.getElementById('incPanel');
+      if (!selectedInc) { panel.innerHTML = ''; return; }
+
+      const inc = INCUBATORS.find(x => x.id === selectedInc);
+      const b = state.batches[selectedInc];
+
+      if (!b) {
+        panel.innerHTML = `
+          <div class="card panel-anim">
+            <div class="row-between" style="margin-bottom:14px;">
+              <h2 style="margin:0;">${inc.name} — Start Batch</h2>
+              <button class="btn btn-gray" onclick="toggleInc('${inc.id}')">Deselect</button>
+            </div>
+            <div class="grid-2" style="margin-bottom:14px;">
+              <div>
+                <label>Schedule Type</label>
+                <select id="startSched" onchange="toggleCustomSched()">
+                  <option value="chicken">Chicken (Scan Day 7, Stop Turn Day 18, Hatch Day 21)</option>
+                  <option value="custom">Custom Days</option>
+                </select>
+              </div>
+              <div>
+                <label>Start Date</label>
+                <input type="date" id="startDate" value="${todayISO()}" />
+              </div>
+            </div>
+            <div id="customSchedBox" class="grid-4 hidden" style="margin-bottom:14px;">
+              <div><label>Scan Day</label><input type="number" id="cScan" value="7" min="1" /></div>
+              <div><label>Stop Turn Day</label><input type="number" id="cStop" value="18" min="1" /></div>
+              <div><label>Hatch Day</label><input type="number" id="cHatch" value="21" min="1" /></div>
+            </div>
+
+            <div class="row-between">
+              <label style="margin:0;">Eggs by Source / Type (Manual typing)</label>
+              <button type="button" class="btn btn-gray" onclick="addSourceRow()">+ Add Egg Entry</button>
+            </div>
+            <div id="sourceRows" class="source-list"></div>
+
+            <div class="row-between" style="margin-top:16px;">
+              <strong>Total Eggs: <span id="draftTotal">0</span></strong>
+              <button class="btn btn-green" onclick="startBatch()">Turn ON & Start Batch</button>
+            </div>
+          </div>
+        `;
+        renderSourceRows();
+        return;
+      }
+
+      const dayNum = daysSince(b.startDate) + 1;
+      const scanDate = addDays(b.startDate, b.scanDay);
+      const stopDate = addDays(b.startDate, b.stopDay);
+      const hatchDate = addDays(b.startDate, b.hatchDay);
+      const turningActive = daysSince(b.startDate) < b.stopDay;
+      const curr = currentEggCount(b);
+
+      panel.innerHTML = `
+        <div class="card panel-anim">
+          <div class="row-between" style="margin-bottom:14px;">
+            <div class="row-between">
+              <h2 style="margin:0;">${inc.name}</h2>
+              <span class="badge badge-on" style="background:#fef3c7;color:#92400e;border-color:#f59e0b;">${sirenIconHTML()} ON • Day ${dayNum}</span>
+            </div>
+            <button class="btn btn-gray" onclick="toggleInc('${inc.id}')">Deselect</button>
+          </div>
+
+          <div class="grid-4" style="margin-bottom:16px;">
+            <div class="stat-box"><div class="k">Start Date</div><div class="v">${fmtDate(b.startDate)}</div><div class="s">Initial: ${b.initialEggs}</div></div>
+            <div class="stat-box"><div class="k">Auto Scan Date</div><div class="v">${fmtDate(scanDate)}</div><div class="s">Day ${b.scanDay}</div></div>
+            <div class="stat-box"><div class="k">Stop Turning</div><div class="v">${fmtDate(stopDate)}</div><div class="s">${turningActive ? 'Turn daily' : 'STOP turning'}</div></div>
+            <div class="stat-box"><div class="k">Expected Hatch</div><div class="v">${fmtDate(hatchDate)}</div><div class="s">Day ${b.hatchDay}</div></div>
+          </div>
+
+          <div class="grid-4" style="margin-bottom:16px;">
+            <div class="stat-box">
+              <div class="k">Pre-Scan Loss (−)</div>
+              <div class="stepper" style="margin-top:6px;">
+                <button class="btn-minus" onclick="adjLoss('preScanLoss', -1)">−</button>
+                <input type="number" value="${b.preScanLoss}" min="0" onchange="setLoss('preScanLoss', this.value)" />
+                <button class="btn-plus" onclick="adjLoss('preScanLoss', 1)">+</button>
+              </div>
+            </div>
+            <div class="stat-box">
+              <div class="k">Scanning Day Loss (−)</div>
+              <div class="stepper" style="margin-top:6px;">
+                <button class="btn-minus" onclick="adjLoss('scanLoss', -1)">−</button>
+                <input type="number" value="${b.scanLoss}" min="0" onchange="setLoss('scanLoss', this.value)" />
+                <button class="btn-plus" onclick="adjLoss('scanLoss', 1)">+</button>
+              </div>
+            </div>
+            <div class="stat-box">
+              <div class="k">Post-Scan / Spoiled (−)</div>
+              <div class="stepper" style="margin-top:6px;">
+                <button class="btn-minus" onclick="adjLoss('postScanLoss', -1)">−</button>
+                <input type="number" value="${b.postScanLoss}" min="0" onchange="setLoss('postScanLoss', this.value)" />
+                <button class="btn-plus" onclick="adjLoss('postScanLoss', 1)">+</button>
+              </div>
+            </div>
+            <div class="stat-box">
+              <div class="k">Eggs Remaining</div>
+              <div class="v" style="font-size:1.6rem;color:var(--green);">${curr}</div>
+              <div class="s">Sources: ${esc(b.sourcesText || 'Manual')}</div>
+            </div>
+          </div>
+
+          <div class="row-between">
+            <div class="row-between">
+              <button class="btn btn-purple" onclick="openHatchModal()">Record Hatch → Send to Chicks</button>
+              <button class="btn btn-red" onclick="clearBatch()">Turn OFF / Clear</button>
+            </div>
+          </div>
+
+          <div style="margin-top:16px;">
+            <label>Batch Log</label>
+            <div class="log-box">${(b.logs || []).slice().reverse().map(l => `<div class="log-line">${esc(l)}</div>`).join('') || '<div class="log-line">No logs yet.</div>'}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleCustomSched() {
+      const v = document.getElementById('startSched').value;
+      document.getElementById('customSchedBox').classList.toggle('hidden', v !== 'custom');
+    }
+
+    function renderSourceRows() {
+      const wrap = document.getElementById('sourceRows');
+      if (!wrap) return;
+      wrap.innerHTML = draftSources.map((s, idx) => `
+        <div class="source-item">
+          <input type="text" placeholder="Egg name / giver (e.g. Sonalika, Fayoumi)" value="${esc(s.name)}" oninput="draftSources[${idx}].name=this.value" />
+          <input type="number" min="1" value="${s.count}" oninput="draftSources[${idx}].count=Math.max(1,parseInt(this.value,10)||1);updateDraftTotal();" />
+          ${draftSources.length > 1 ? `<button type="button" class="btn btn-red" onclick="removeSourceRow(${idx})">×</button>` : ''}
+        </div>
+      `).join('');
+      updateDraftTotal();
+    }
+
+    function addSourceRow() { draftSources.push({ name: '', count: 1 }); renderSourceRows(); }
+    function removeSourceRow(i) { draftSources.splice(i, 1); renderSourceRows(); }
+    function updateDraftTotal() {
+      const el = document.getElementById('draftTotal');
+      if (el) el.textContent = draftSources.reduce((a, b) => a + (Number(b.count) || 0), 0);
+    }
+
+    function startBatch() {
+      const sched = document.getElementById('startSched').value;
+      const startDate = document.getElementById('startDate').value || todayISO();
+      const scanDay = sched === 'chicken' ? 7 : Math.max(1, Number(document.getElementById('cScan').value) || 7);
+      const stopDay = sched === 'chicken' ? 18 : Math.max(1, Number(document.getElementById('cStop').value) || 18);
+      const hatchDay = sched === 'chicken' ? 21 : Math.max(1, Number(document.getElementById('cHatch').value) || 21);
+
+      const cleanSources = draftSources.filter(s => Number(s.count) > 0);
+      const initialEggs = cleanSources.reduce((a, b) => a + Number(b.count), 0);
+      if (initialEggs <= 0) return;
+
+      const sourcesText = cleanSources.map(s => `${s.name.trim() || 'Egg'}: ${s.count}`).join(', ');
+
+      state.batches[selectedInc] = {
+        scheduleType: sched,
+        startDate,
+        scanDay,
+        stopDay,
+        hatchDay,
+        initialEggs,
+        preScanLoss: 0,
+        scanLoss: 0,
+        postScanLoss: 0,
+        addedEggs: 0,
+        sourcesText,
+        logs: [`${fmtDate(todayISO())}: Started with ${initialEggs} eggs (${sourcesText})`]
+      };
+      saveState();
+      renderIncGrid();
+      renderIncPanel();
+    }
+
+    function adjLoss(field, delta) {
+      const b = state.batches[selectedInc];
+      if (!b) return;
+      b[field] = Math.max(0, b[field] + delta);
+      b.logs.push(`${fmtDate(todayISO())}: ${field} ${delta >= 0 ? '+' + delta : delta} (now ${b[field]})`);
+      saveState();
+      renderIncGrid();
+      renderIncPanel();
+    }
+
+    function setLoss(field, val) {
+      const b = state.batches[selectedInc];
+      if (!b) return;
+      b[field] = Math.max(0, parseInt(val, 10) || 0);
+      b.logs.push(`${fmtDate(todayISO())}: ${field} set to ${b[field]}`);
+      saveState();
+      renderIncGrid();
+      renderIncPanel();
+    }
+
+    function openHatchModal() {
+      const b = state.batches[selectedInc];
+      if (!b) return;
+      document.getElementById('modalHatchCount').value = currentEggCount(b);
+      document.getElementById('modalChickName').value = '';
+      document.getElementById('modalHatchDate').value = todayISO();
+      document.getElementById('hatchModal').classList.add('open');
+    }
+
+    function closeHatchModal() { document.getElementById('hatchModal').classList.remove('open'); }
+    function stepModalHatch(d) {
+      const el = document.getElementById('modalHatchCount');
+      el.value = Math.max(0, (parseInt(el.value, 10) || 0) + d);
+    }
+
+    function confirmHatch() {
+      const inc = INCUBATORS.find(x => x.id === selectedInc);
+      const b = state.batches[selectedInc];
+      const hatched = Math.max(0, parseInt(document.getElementById('modalHatchCount').value, 10) || 0);
+      const rawName = document.getElementById('modalChickName').value.trim();
+      const groupName = rawName || 'Default Chicks';
+      const hatchDate = document.getElementById('modalHatchDate').value || todayISO();
+
+      const totalRemoved = b.preScanLoss + b.scanLoss + b.postScanLoss;
+      state.incSummary.push({
+        date: hatchDate,
+        incId: inc.id,
+        incName: inc.name,
+        top: inc.top,
+        bottom: inc.bottom,
+        initialEggs: b.initialEggs,
+        removed: totalRemoved,
+        hatched
+      });
+
+      if (hatched > 0) {
+        const existing = state.chicks.find(c => c.name.toLowerCase() === groupName.toLowerCase() && c.hatchDate === hatchDate);
+        if (existing) {
+          existing.count += hatched;
+        } else {
+          state.chicks.push({
+            id: 'ch_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name: groupName,
+            hatchDate,
+            count: hatched,
+            sourceInc: inc.name
+          });
+        }
+        state.chickLogs.push(`${fmtDate(hatchDate)}: +${hatched} chicks sent to "${groupName}" from ${inc.name}`);
+      }
+
+      state.batches[selectedInc] = null;
+      selectedInc = null;
+      closeHatchModal();
+      saveState();
+      renderAll();
+      setTab('chicks');
+    }
+
+    function clearBatch() {
+      if (!confirm('Turn OFF and clear this batch without saving to summary?')) return;
+      state.batches[selectedInc] = null;
+      selectedInc = null;
+      saveState();
+      renderAll();
+    }
+
+    function renderIncSummary() {
+      const list = document.getElementById('incSummaryList');
+      document.getElementById('incSummaryCount').textContent = `${state.incSummary.length} Records`;
+      if (!state.incSummary.length) {
+        list.innerHTML = `<div style="color:var(--muted);font-size:0.9rem;">No completed batches recorded yet.</div>`;
+        return;
+      }
+      list.innerHTML = state.incSummary.slice().reverse().map(r => `
+        <div class="summary-row">
+          <div class="color-box">
+            <div class="t" style="background:${r.top};"></div>
+            <div class="b" style="background:${r.bottom};"></div>
+          </div>
+          <div>
+            <strong>${esc(r.incName)}</strong> • <span style="color:var(--muted);font-size:0.84rem;">${fmtDate(r.date)}</span>
+            <div style="font-size:0.84rem;color:var(--muted);margin-top:2px;">Put: <strong>${r.initialEggs}</strong> • Removed: <strong>${r.removed}</strong></div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:1.15rem;font-weight:800;color:var(--green);">${r.hatched} Hatched</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderChicks() {
+      const grid = document.getElementById('chickGrid');
+      const total = state.chicks.reduce((a, c) => a + Number(c.count || 0), 0);
+      document.getElementById('totalChicksBadge').textContent = `Total: ${total} Chicks`;
+
+      if (!state.chicks.length) {
+        grid.innerHTML = `<div style="color:var(--muted);font-size:0.92rem;">No chicks yet. Record a hatch from an incubator to see chicks here.</div>`;
+      } else {
+        grid.innerHTML = state.chicks.map(c => {
+          const age = daysSince(c.hatchDate);
+          return `
+            <div class="chick-card">
+              <div class="row-between">
+                <strong>${esc(c.name)}</strong>
+                <span class="age-pill">Age: ${age} ${age === 1 ? 'day' : 'days'}</span>
+              </div>
+              <div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">Hatched ${fmtDate(c.hatchDate)} • ${esc(c.sourceInc || '')}</div>
+              <div class="chick-count" style="margin-top:8px;">${c.count}</div>
+              <div class="stepper" style="margin-top:10px;">
+                <button class="btn-minus" onclick="adjChick('${c.id}', -1)">−</button>
+                <input type="number" value="${c.count}" min="0" onchange="setChick('${c.id}', this.value)" />
+                <button class="btn-plus" onclick="adjChick('${c.id}', 1)">+</button>
+              </div>
+              <div style="margin-top:10px;">
+                <button class="btn btn-gray" onclick="openSplitModal('${c.id}')">Split / Re-label</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('chickLogs').innerHTML = (state.chickLogs || []).slice().reverse()
+        .map(l => `<div class="log-line">${esc(l)}</div>`).join('') || '<div class="log-line">No activity yet.</div>';
+    }
+
+    function adjChick(id, delta) {
+      const c = state.chicks.find(x => x.id === id);
+      if (!c) return;
+      const reason = delta < 0 ? (prompt('Reason for minus? (Sold / Died / Adjusted)', 'Sold / Died') || 'Adjusted') : 'Added';
+      c.count = Math.max(0, c.count + delta);
+      state.chickLogs.push(`${fmtDate(todayISO())}: ${c.name} ${delta >= 0 ? '+' + delta : delta} (${reason}) → ${c.count}`);
+      saveState();
+      renderChicks();
+    }
+
+    function setChick(id, val) {
+      const c = state.chicks.find(x => x.id === id);
+      if (!c) return;
+      const next = Math.max(0, parseInt(val, 10) || 0);
+      const diff = next - c.count;
+      c.count = next;
+      state.chickLogs.push(`${fmtDate(todayISO())}: ${c.name} set to ${next} (${diff >= 0 ? '+' + diff : diff})`);
+      saveState();
+      renderChicks();
+    }
+
+    function openSplitModal(id) {
+      const c = state.chicks.find(x => x.id === id);
+      if (!c) return;
+      splitTargetId = id;
+      document.getElementById('splitInfo').textContent = `Moving from "${c.name}" (${c.count} available).`;
+      document.getElementById('splitQty').max = c.count;
+      document.getElementById('splitQty').value = Math.min(1, c.count);
+      document.getElementById('splitNewName').value = '';
+      document.getElementById('splitModal').classList.add('open');
+    }
+
+    function closeSplitModal() { document.getElementById('splitModal').classList.remove('open'); splitTargetId = null; }
+
+    function confirmSplit() {
+      const c = state.chicks.find(x => x.id === splitTargetId);
+      if (!c) return;
+      const qty = Math.max(1, Math.min(c.count, parseInt(document.getElementById('splitQty').value, 10) || 1));
+      const newName = document.getElementById('splitNewName').value.trim() || 'Default Chicks';
+      c.count -= qty;
+
+      const target = state.chicks.find(x => x.id !== c.id && x.name.toLowerCase() === newName.toLowerCase() && x.hatchDate === c.hatchDate);
+      if (target) {
+        target.count += qty;
+      } else {
+        state.chicks.push({
+          id: 'ch_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name: newName,
+          hatchDate: c.hatchDate,
+          count: qty,
+          sourceInc: c.sourceInc
+        });
+      }
+      state.chickLogs.push(`${fmtDate(todayISO())}: Moved ${qty} from "${c.name}" to "${newName}"`);
+      saveState();
+      closeSplitModal();
+      renderChicks();
+    }
+
+    function renderAll() {
+      document.getElementById('todayText').textContent = `Incubator & Chicks Tracker • ${fmtDate(todayISO())}`;
+      renderIncGrid();
+      renderIncPanel();
+      renderIncSummary();
+      renderChicks();
+    }
+
+    renderAll();
+    pullCloudState();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) pullCloudState();
+    });
+  </script>
+</body>
+</html>
