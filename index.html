@@ -486,10 +486,13 @@
       { id: 'inc3', name: 'Incubator 3', desc: 'Dark Ink Blue', top: '#1e3a8a', bottom: '#1e3a8a' }
     ];
 
+    const API_URL = 'https://script.google.com/macros/s/AKfycbw3E-wKVv8j_UKgWoZsCAD-uCZJ_Cr8HAKuxmfvf2L_tlYMbto5T2SPrNdEz9EWTYL8uA/exec';
     const STORAGE_KEY = 'nanma_farm_v5';
     let selectedInc = null;
     let draftSources = [{ name: '', count: 12 }];
     let splitTargetId = null;
+    let isSyncing = false;
+    let pendingSync = false;
 
     function loadState() {
       try {
@@ -505,7 +508,66 @@
     }
 
     let state = loadState();
-    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    async function syncToCloud() {
+      if (!API_URL || API_URL.includes('PASTE_YOUR')) return;
+      if (isSyncing) {
+        pendingSync = true;
+        return;
+      }
+      isSyncing = true;
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(state)
+        });
+      } catch (err) {
+        console.warn('Cloud save failed (kept locally):', err);
+      } finally {
+        isSyncing = false;
+        if (pendingSync) {
+          pendingSync = false;
+          syncToCloud();
+        }
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      syncToCloud();
+    }
+
+    async function pullCloudState() {
+      if (!API_URL || API_URL.includes('PASTE_YOUR')) return;
+      try {
+        const res = await fetch(API_URL, { cache: 'no-store' });
+        if (!res.ok) return;
+        const cloud = await res.json();
+        if (cloud && cloud.batches && !cloud.error) {
+          const hasCloudData =
+            Boolean(cloud.batches.inc1 || cloud.batches.inc2 || cloud.batches.inc3) ||
+            (cloud.incSummary && cloud.incSummary.length > 0) ||
+            (cloud.chicks && cloud.chicks.length > 0);
+
+          const localHasData =
+            Boolean(state.batches.inc1 || state.batches.inc2 || state.batches.inc3) ||
+            (state.incSummary && state.incSummary.length > 0) ||
+            (state.chicks && state.chicks.length > 0);
+
+          if (hasCloudData) {
+            state = cloud;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            renderAll();
+          } else if (localHasData) {
+            syncToCloud();
+          }
+        }
+      } catch (err) {
+        console.warn('Cloud pull failed (using local cache):', err);
+      }
+    }
 
     function todayISO() { return new Date().toISOString().split('T')[0]; }
     function fmtDate(iso) {
@@ -986,6 +1048,10 @@
     }
 
     renderAll();
+    pullCloudState();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) pullCloudState();
+    });
   </script>
 </body>
 </html>
